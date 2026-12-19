@@ -149,6 +149,15 @@ create trigger fijar_autor before update on public.fijos for each row execute fu
 drop trigger if exists fijar_autor on public.reservas;
 create trigger fijar_autor before update on public.reservas for each row execute function public.fijar_autor();
 
+-- Permisos de la API para quien inició sesión (los proyectos nuevos de Supabase no los dan solos).
+-- Quien no ha iniciado sesión (anon) no recibe ninguno. Las reglas de arriba deciden fila por fila.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.salas, public.fijos, public.reservas to authenticated;
+grant select, insert, update on public.historial to authenticated;
+grant select on public.permitidos to authenticated;
+revoke all on public.salas, public.fijos, public.reservas, public.historial, public.permitidos from anon;
+grant execute on function public.mi_email(), public.es_personal(), public.es_direccion() to authenticated, anon;
+
 -- Cambios en vivo
 do $$ begin
   begin alter publication supabase_realtime add table public.salas; exception when duplicate_object then null; end;
