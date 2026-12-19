@@ -4,6 +4,13 @@
 'use strict';
 window.IncolData = (() => {
   const CFG = window.INCOL_CONFIG || {};
+  // Si Google o Supabase devuelven un error en la dirección, se guarda antes de que la librería la limpie.
+  const errorInicial = (() => {
+    const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+    const e = h.get('error_description') || q.get('error_description') || '';
+    if (e) history.replaceState(null, '', location.pathname);
+    return e.replace(/\+/g, ' ').slice(0, 160);
+  })();
   const listo = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.url || '') && typeof CFG.anonKey === 'string' && CFG.anonKey.length > 20;
   const sb = listo ? window.supabase.createClient(CFG.url, CFG.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
@@ -145,7 +152,7 @@ window.IncolData = (() => {
   };
 
   return {
-    listo, sb, db, user,
+    listo, sb, db, user, errorInicial,
     async sesion() { if (!sb) return null; const { data } = await sb.auth.getSession(); sesion = data.session; return sesion; },
     alCambiarSesion(cb) { if (sb) sb.auth.onAuthStateChange((_e, s) => { sesion = s; cb(s); }); },
     async enviarEnlace(email) {
@@ -155,6 +162,12 @@ window.IncolData = (() => {
     async verificarCodigo(email, token) {
       const { data, error: e } = await sb.auth.verifyOtp({ email, token, type: 'email' });
       if (e) throw e; sesion = data.session; return sesion;
+    },
+    async entrarConGoogle() {
+      const { error: e } = await sb.auth.signInWithOAuth({ provider: 'google', options: {
+        redirectTo: location.origin + location.pathname,
+        queryParams: { hd: 'incolballetescuela.com', prompt: 'select_account' } } });
+      if (e) throw e;
     },
     async salir() { if (sb) await sb.auth.signOut(); sesion = null; }
   };

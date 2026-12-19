@@ -384,6 +384,9 @@ $('l-cform').onsubmit=async e=>{e.preventDefault();const c=$('l-code').value.rep
  $('l-ok').disabled=true;try{await D.verificarCodigo(lmail,c);lmsg('');entrar()}catch(_){lmsg('Código incorrecto o vencido. Pide uno nuevo.',1)}finally{$('l-ok').disabled=false}};
 $('l-back').onclick=()=>{$('l-cform').hidden=true;$('l-form').hidden=false;$('l-code').value='';lmsg('');$('l-mail').focus()};
 $('b-out').onclick=async()=>{await D.salir();location.reload()};
+$('l-google').onclick=async()=>{$('l-google').disabled=true;lmsg('Abriendo Google…');
+ try{await D.entrarConGoogle()}catch(_){$('l-google').disabled=false;lmsg('No se pudo abrir el ingreso con Google. Intenta de nuevo.',1)}};
+if(D.errorInicial)lmsg('No se pudo entrar: '+D.errorInicial,1);
 let dentro=false;
 async function entrar(){
  if(dentro)return;const s=await D.sesion();if(!s){vista('login');return}
@@ -398,7 +401,7 @@ async function entrar(){
  watch('fijos',S.db.collection('fijos'),cleanF);
  subP();
 }
-if(!D.listo){vista('login');$('l-form').hidden=true;lmsg('Falta configurar la conexión con la base de datos (config.js).',1)}
+if(!D.listo){vista('login');$('l-form').hidden=true;$('l-google').hidden=true;lmsg('Falta configurar la conexión con la base de datos (config.js).',1)}
 else{D.alCambiarSesion(s=>{if(s&&!dentro)entrar()});entrar()}
 $('b-new').onclick=()=>openNew({fecha:S.day});
 addEventListener('resize',()=>renderCal());
